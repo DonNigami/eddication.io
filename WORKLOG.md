@@ -137,3 +137,13 @@
 - ระบบใหม่ปกติดี: cron `boonyang-stock-sync` สำเร็จ 245/245 รอบ · response ที่เก็บไว้เขียน 0 แถวทุกอัน · `userdata` ~538 update/วัน (แพตช์ v78 ได้ผล)
 - ต้นเหตุ: ยังไม่ได้วางโค้ด `menu.js` ใหม่ลง Apps Script (ค้างตั้งแต่ 11-22)
 - ไม่ได้แก้อะไรในรอบนี้ (อ่านอย่างเดียว) · เสนอ 2 ทาง: เจ้าของวางโค้ดใหม่ / ผมใส่ trigger ที่ DB ให้รับการเขียนจากตัว sync เท่านั้น (ปุ่มเก่าจะกดแล้วเงียบ แต่ cron อัปเดตสต็อกให้ภายใน 1 ชม.)
+
+---
+
+## 2026-12-02 — Boonyang: ปิดทางเขียนตรงที่ DB (หยุด Disk IO จากปุ่ม Import เก่า)
+
+- migration `20261202120000_boonyang_stock_write_guard`: trigger บน `botdata`/`inventdata` ปฏิเสธ insert/update/delete/truncate ทุกทาง ยกเว้นตัว `sync_stock_apply` (เปิดทางเฉพาะ transaction ของตัวเองด้วย `app.stock_sync`)
+- ผล: ปุ่ม Import เก่าใน Apps Script กดแล้วไม่เกิดอะไร (error ถูกกลืน) · สต็อกยังอัปเดตจาก cron ทุกชั่วโมง
+- ตรวจ (service_role, rollback): ปุ่มเก่า DELETE ❌ / INSERT ❌ · sync ใหม่ ✅ · ข้อมูลไม่เปลี่ยน · ยิง edge function จริงผ่านปกติ
+- แก้ข้อมูลมือใน SQL editor: `begin; set local app.stock_sync = 'on'; ... commit;` · ถอด guard: `drop trigger stock_write_guard on public.botdata;` (+ inventdata)
+- ยังค้าง: วาง `menu.js` ใหม่ใน Apps Script + ตั้ง `BOONYANG_SYNC_SECRET` → ปุ่มจะกลับมาอัปเดตทันที
