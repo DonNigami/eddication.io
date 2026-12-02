@@ -127,3 +127,13 @@
 - **ตรวจ:** compile inline script ครบ 5 ไฟล์ · จำลอง `scanCodeV2` มี/ขาด/พัง/คืนค่าว่าง ผ่านหมด · Actions: deploy-all (72da338) + static (11e31b9) + Dependabot run สำเร็จ · curl หน้าจริงบน github.io เห็นโค้ดใหม่ครบ 4 หน้า
 - **FuelSlip:** มีจุดเดียว `liff/edit-ocr.html:528` ซึ่งอยู่ในโฟลเดอร์ untracked ของงาน "edit OCR" ที่ค้างตั้งแต่ 7 เม.ย. (พร้อมไฟล์แก้ค้างอื่นของงานเดียวกัน) → แก้ในเครื่องแล้วแต่ **ไม่ commit / ไม่ push / ไม่ deploy** เพราะไม่อยากขนงานที่ยังไม่เสร็จขึ้นไปด้วย · repo นี้ผูก Railway/Render ตาม DEPLOYMENT.md ให้พี่เอ็ดดี้ commit งาน edit OCR ทั้งชุดเองก่อน
 - **เหลือ:** (1) เช็ค LIFF console ว่า SCORDS เปิด "Scan QR" และ screen size = Full (Android ใช้ scanCodeV2 ได้เฉพาะ Full) แล้วลองสแกนใน LINE 1 รอบ (2) Dependabot ยังไม่เปิด PR เพราะ `@line/liff` ล่าสุดคือ 2.32.0 อยู่แล้ว · เมื่อมี PR ต้องกด merge เอง (ไม่มี auto-merge)
+
+---
+
+## 2026-12-02 — Boonyang: อ่าน log Disk IO (สาเหตุยังเป็นปุ่ม Import เก่า)
+
+- 10 วันหลัง 11-22: `botdata` insert/delete +68,883 แถว = ลบ-ใส่ทั้งตาราง ~2.9 รอบ/วัน · query คือ `DELETE botdata WHERE id > $1` = `deleteAllRows()` ของปุ่มเก่าใน Apps Script
+- ผลพ่วง: autovacuum +45 รอบ · `pg_statistic` toast เขียน ~80k ครั้ง (ANALYZE ตามหลังการเขียนทั้งตาราง)
+- ระบบใหม่ปกติดี: cron `boonyang-stock-sync` สำเร็จ 245/245 รอบ · response ที่เก็บไว้เขียน 0 แถวทุกอัน · `userdata` ~538 update/วัน (แพตช์ v78 ได้ผล)
+- ต้นเหตุ: ยังไม่ได้วางโค้ด `menu.js` ใหม่ลง Apps Script (ค้างตั้งแต่ 11-22)
+- ไม่ได้แก้อะไรในรอบนี้ (อ่านอย่างเดียว) · เสนอ 2 ทาง: เจ้าของวางโค้ดใหม่ / ผมใส่ trigger ที่ DB ให้รับการเขียนจากตัว sync เท่านั้น (ปุ่มเก่าจะกดแล้วเงียบ แต่ cron อัปเดตสต็อกให้ภายใน 1 ชม.)
